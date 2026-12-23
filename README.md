@@ -1,102 +1,82 @@
 # Graph Narrative
 
-Graph Narrative is a skill for Claude that rewrites a dense answer into a narrative a reader can follow in one pass. It breaks the answer into atomic claims joined by typed relations, anchors each claim to the place in a source it rests on when the content comes from a paper or another document, keeps the line of reasoning that carries the conclusion, orders the claims so that nothing is told before what it depends on, and writes the narrative so that every move from one claim to the next expresses a real relation between them. A Mermaid diagram of the stages and relations closes the answer.
+Turn a dense answer, a nonlinear argument or a proof into an explanation a reader can follow in one pass. Graph Narrative keeps the original question and reasoning route, explains the difficult steps where they matter, and draws a compact diagram of the dependencies.
 
-Status: experimental. The skill has been checked only in small runs with language models as writers, readers, and judges, never with human readers. See "Limitations" below and the section of the same name in SKILL.md.
+[Worked examples](#worked-examples) · [Installation](#installation) · [Instructions](SKILL.md) · [Graph Narrative Agent](https://github.com/noMushroomw/graph_narrative_agent)
 
-## What the skill does
+## What the reader gets
 
-The skill is written as a page of principles followed by a short list of core checks, with the detailed rules for each step in a folder of reference files that the model reads when an answer is long, drawn from a source, or built from several lines of reasoning that meet at one claim. Five ideas carry most of the weight.
+**Input**
 
-The answer is written for a named reader, chosen before anything else, and every later judgment about depth, routine facts, and examples is made for that reader.
+> The new queue cut the median wait for completed requests from 12 minutes to 8. A second operator joined the same day. We can roll out if the abandonment rate does not rise. Neither week has an abandonment count.
 
-The conclusion has a type. It is definite when the reasoning establishes it, conditional when it holds only under a condition that the answer names, and open when the evidence settles part of the question and leaves the rest undecided, in which case the answer says what is missing.
+**Does the trial justify rollout?**
 
-When a claim has several reasons, the graph records how they combine. Reasons the claim needs together form a group, joined by AND. Two or more groups are alternative routes, joined by OR, used only when the source shows or states that each route suffices on its own. Observations that the source offers in support without establishing that any one of them suffices, or how they combine, form an evidence set, which asserts neither sufficiency nor its absence. Whether routes or observations are independent is a further claim, stated only where the source supports it. The narrative presents the reasons in the same way, and pruning never removes a member of an AND group whose target is kept.
+> The trial leaves the decision open. The median wait fell by four minutes among completed requests. Staffing also increased, so the change cannot be attributed to the queue alone. Rollout requires the abandonment rate to stay flat or fall. People who left before service never entered the wait calculation, and the trial did not count them.
 
-When several scattered steps are instances of one idea that the source never names, the skill may add that idea as a new claim, marked as added, verified against every step it explains, and disclosed in the narrative as an organizing idea of the answer.
+The key is the connection between the measurement and the decision. Naming who was measured and who was missing explains why a shorter wait falls short of the rollout rule.
 
-Every transition between two told claims corresponds to an edge of the graph, apart from two kinds of move: joining separate lines that meet at one claim, and the moves around a branch, namely the return after a branch and the entry into a branch told just before the claim it hangs on. When two consecutive claims share no edge and neither kind of move applies, the order changes; a transition is never invented.
+## How it works
 
-## What the output looks like
+1. **Fix the scope.** Identify the reader, question, conditions and precise conclusion. In a proof, keep the original objects, hypotheses, quantifiers and route.
+2. **Trace the argument.** Work backward from each conclusion. Distinguish premises used together, routes that each suffice and observations whose combined force is uncertain.
+3. **Explain the difficult move.** Ask what a reader could still reasonably doubt after accepting the previous facts. Give the calculation, comparison or assumption that resolves that doubt where the result first matters.
+4. **Shorten and check.** Test whether the shortened passage also admits a plausible wrong reading. Restore the smallest distinction that prevents it. Recheck the next use of any changed step.
 
-An answer produced with the skill has these parts, the last two only when they apply:
+The answer stands on its own. A Mermaid graph shows where the branches meet. Ask for a source map to revisit the supporting passages, or request prose alone. A follow-up can expand one step in the same notation.
 
-1. one sentence giving the conclusion, worded to match its type without naming the type as a label, followed by one sentence naming the stages;
-2. one paragraph per stage, each opening with the point of its stage;
-3. a section "Structure" with a Mermaid diagram, in which added claims carry the label "(added)";
-4. one sentence saying which parts of a source were read, when the source was read only in part or through a summary, and one sentence naming any cited result that was expanded one level;
-5. a closing line "Left out" naming removed material the reader may want to ask about, when there is any.
+## Worked examples
 
-When the reader's goal is to work through the source itself, such as a program, a formal proof, or a long document, the answer is written in source reading mode: the diagram may hold up to twenty claims, and a section "Source map" can follow it, with a table linking each paragraph of the narrative to the places in the source it rests on. When the user asks for brevity, the answer keeps only the conclusion, the stage sentence, the first sentence of each paragraph, the sentences of item 4 when they apply, and the stage level of the diagram.
+Each page includes the original question and input or source, the reader-facing explanation, its graph and short editorial notes.
 
-Five worked examples are in the folder examples. Each gives the question or task, the input, the output, and an inspection of the internal graph:
+| Question | What to look for |
+|---|---|
+| [Can Adam's bias correction replace warmup?](examples/adam_bias_correction.md) | Why normalizing the weights leaves a separate question about early updates |
+| [When does gradient descent converge in value?](examples/gradient_descent_routes.md) | How the same estimate supports two different rates |
+| [How can selection produce new species?](examples/darwin_natural_selection.md) | How to follow an argument through a full chapter and find the passages again |
+| [What supports a hot, dense early universe?](examples/hot_early_universe.md) | How different observations constrain the same account |
+| [Why was 1900 a common year and 2000 a leap year?](examples/leap_years.md) | How a numerical check motivates a rule and how the rule applies |
 
-1. examples/leap_years.md: a chain of reasons whose two ingredients are needed together, with a rejected alternative.
-2. examples/hot_early_universe.md: one conclusion supported by three lines of evidence, kept as an evidence set because the draft shows neither that each suffices nor that they are independent.
-3. examples/adam_bias_correction.md: a dense AI-generated answer about bias correction in Adam, rewritten into the skill's output.
-4. examples/darwin_natural_selection.md: a quick reading of a 15,700-word chapter of Darwin's Origin of Species, with a source map back to the chapter.
-5. examples/gradient_descent_routes.md: two alternative routes, each sufficient on its own, joined by OR, leading to a conditional conclusion.
-
-## When it is used
-
-The skill applies when an answer contains three or more pieces of information that the reader must connect, such as a technical explanation, a paper analysis, a comparison of options, a derivation, or a proof. It is not meant for short answers, lookups, or casual conversation. Because this covers many answers, and because the output costs more than a plain answer (see "Limitations"), you may prefer to invoke it explicitly, for example by asking for "a graph narrative answer".
+😂 Just for fun, the Skill turned [xQc’s seven-minute horror game pitch](fun/README.md) into a 148-word brief.
 
 ## Installation
 
-The skill needs SKILL.md and the folder references/, inside a folder named graph-narrative to match the name in SKILL.md. SKILL.md points to the reference files by their relative paths, so keep the two together. The examples, README.md, and LICENSE are optional; the skill does not read them. The skill needs no code, packages, or network access.
+Keep [SKILL.md](SKILL.md) and [references/](references/) together in a folder named `graph-narrative`. No code or separate service is required. Choose one destination.
 
-The repository is named graph_narrative, so clone it into a folder with the skill's name. For Claude Code, in every project:
+For Codex with the default home directory, run
 
-```
-git clone https://github.com/noMushroomw/graph_narrative ~/.claude/skills/graph-narrative
-```
-
-For one project only, run this from the root of that project:
-
-```
-git clone https://github.com/noMushroomw/graph_narrative .claude/skills/graph-narrative
+```sh
+git clone https://github.com/noMushroomw/graph_narrative.git ~/.codex/skills/graph-narrative
 ```
 
-For claude.ai, make a folder named graph-narrative that contains SKILL.md and references/, compress it into a zip file so that this folder sits at the root of the zip, and upload the zip as a custom skill in the app's settings. Code execution must be enabled for skills to run. Anthropic's Agent Skills documentation (https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) names the current settings page and gives the current steps for claude.ai and describes how to use skills through the API; the skill has not been tried through the API.
+For Claude Code, use the personal directory below or the project directory `.claude/skills/graph-narrative`.
 
-## Layout
-
-```
-graph-narrative/
-  SKILL.md                    principles, procedure, core checks, output, limitations
-  references/
-    graph.md                  target reader, nodes, conclusion types, merging, relations, groups and evidence sets, strength, added concepts
-    pruning.md                path filter, review filter, branch filter, removal test, optional effective count rule
-    ordering.md               siblings and lines, standing assumptions, stages, telling order, cycles, previews, junctions
-    writing.md                paragraphs, transitions, diagram, source map, output format, brief mode
-    checks.md                 the complete check list
-    formal_sources.md         proofs written for a proof assistant
-  examples/
-    leap_years.md             reasons needed together, with a rejected alternative
-    hot_early_universe.md     three lines of evidence kept as an evidence set
-    adam_bias_correction.md   a dense AI-generated answer rewritten
-    darwin_natural_selection.md   quick reading of a long chapter with a source map
-    gradient_descent_routes.md    two alternative sufficient routes, conditional conclusion
-  LICENSE
-  README.md
+```sh
+git clone https://github.com/noMushroomw/graph_narrative.git ~/.claude/skills/graph-narrative
 ```
 
-## Limitations
+For a host that accepts ZIP uploads, put `SKILL.md` and `references/` inside one top-level `graph-narrative/` folder in the archive.
 
-The checks so far are LLM-level only: in small runs, models wrote the output, models answered questions from it as readers, and other models judged it. No human reader study has been done, so whether the skill improves human understanding is an open question. In those runs the order checks found no claim told before a claim it depends on in outputs produced with the full skill. The runs used an earlier version of the skill, before the edits of December 2026. Those edits made the rules clearer and also changed some of them: they added evidence sets, changed which edge is deleted to break a cycle, moved background branches into the stage of the claim that needs them, allowed the move into a branch, and added a test on the smallest and degenerate members of a family to the source check. The results above do not cover these changes.
+Attach the material and describe the reader. For example, in Codex you can ask
 
-The step that labels each relation as strong or weak is the least reliable. In one check on part of a long technical article, the model running the skill and three separate model judges disagreed widely on which relations were strong, and because the trunk of the narrative is built from strong relations, the resulting trunk depended heavily on who made the judgment. Most disagreements concerned claims backed by several pieces of evidence. The AND and OR groups and evidence sets were introduced for that case; the rule that judges a reason's strength with the claim's other groups and evidence set aside handles only part of it, and how strength should be defined when a claim has several routes is still open. The groups, the conclusion types, and added concepts have been checked only in the small LLM-level runs above, and evidence sets are the newest and least tried.
+> Use $graph-narrative to explain this proof to someone familiar with the definitions. Follow the original route and show how the two estimates combine.
 
-The skill is expensive: in a small personal pilot on three long sources, its output used roughly 2 to 10 times the output tokens of a plain rewrite of the same answer, so invoke it explicitly when cost matters.
+## Reference files
 
-The source check compares claims with the text that was actually read, so it cannot correct a summary or paraphrase that was already wrong, and it does not verify the source itself. The diagram uses Mermaid, which many chat clients and terminals do not render; the skill allows the diagram to be omitted there.
+| File | Use it for |
+|---|---|
+| [Graph](references/graph.md) | Source anchors, evidence, claims and the direction of an inference |
+| [Pruning](references/pruning.md) | Deciding which details can be removed without changing the answer |
+| [Ordering](references/ordering.md) | Organizing parallel arguments and placing explanations at first use |
+| [Writing](references/writing.md) | Narrative, a compact diagram, source maps and local follow-ups |
+| [Checks](references/checks.md) | One revision and a check of any steps affected by a change |
+| [Formal sources](references/formal_sources.md) | Preserving the target declaration, proof route and verification scope |
 
-A research agent built around the skill is being developed in a separate repository.
+The skill checks its own draft in a single context. The separate [Graph Narrative Agent](https://github.com/noMushroomw/graph_narrative_agent) supports independent source review and blind reading. For formal examples, the [OpenAI Math guide collection](https://github.com/noMushroomw/openai-lean-results) pairs original Lean files with English explanations and diagrams.
 
 ## Credits
 
-The procedure draws on several published works on turning reasoning text into graphs: node granularity rules and reconnection after deletion from the RTSA toolkit (Fengrru, 2026); duplicate merging, edge strength thresholds, and the dependency consistent ordering with cycle breaking from Banfi et al. (2026); the skeleton first construction of LCoT2Tree (Jiang et al., 2025); the split between advancing and reviewing steps from Yuan et al. (2026); named groups of nodes from InteractiveKG (Kim et al., 2026) and from the supernodes of circuit tracing (Ameisen et al., 2025); the distinct colors of the question and conclusion nodes in the diagram from ReasonGraph (Li et al., 2025); and the effective count rule from Effective Model Pruning (Wang et al., 2026).
+Work on reasoning graphs informed the design. The RTSA toolkit and Banfi et al. informed how claims are split, merged and ordered. LCoT2Tree and Yuan et al. informed the separation of the main argument from later review. InteractiveKG, circuit tracing and ReasonGraph inspired the grouping and visualization of claims. Effective Model Pruning inspired an early numerical approach to shortening branches. The current skill asks whether the reader can still recover a necessary step after each cut.
 
 ## References
 
